@@ -63,6 +63,13 @@ function wkhtmltopdf(input, options, callback) {
 
     if (key !== 'toc' && key !== 'cover' && key !== 'page') {
       key = key.length === 1 ? '-' + key : '--' + slang.dasherize(key);
+
+      // All the arguments are joined into one shell command below, so a name must be a plain
+      // flag: any other character in it could end that command and start another one. A long
+      // name is cleaned up on the line above. A one-letter name is not.
+      if (!/^(-[a-zA-Z0-9]|--[a-z0-9][a-z0-9_-]*)$/.test(key)) {
+        throw new Error('wkhtmltopdf: not an option name: ' + JSON.stringify(key));
+      }
     }
 
     if (Array.isArray(val)) { // add repeatable args
