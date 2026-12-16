@@ -111,4 +111,38 @@ describe('wkhtmltopdf', function() {
     });
   });
 
+  describe('when option names are given', function() {
+    // All the arguments are joined into one shell command. A one-letter name is not cleaned up
+    // as a long one is, so with it a caller could end that command and start another one.
+    var marker = resultPath('injected.txt'),
+      names = [';', '\n', '|', '&', ' ', '$'];
+
+    function optionsWith(name) {
+      // Without the check, the shell command built from these options holds: "sh" -c "touch <marker>"
+      var options = {};
+      options[name] = 'sh';
+      options.c = 'touch ' + marker;
+      return options;
+    }
+
+    it('should refuse a one-letter name that is not a letter or a digit, before the program starts', function() {
+      names.forEach(function(name) {
+        expect(function() {
+          Wkhtmltopdf('<h1>Test</h1>', optionsWith(name));
+        }).toThrowError(Error, /not an option name/);
+      });
+
+      expect(Fs.existsSync(marker)).toBe(false);
+    });
+
+    it('should pass a long name and a one-letter name to the program', function(done) {
+      var output = Fs.createWriteStream(resultPath('optionNames.pdf'));
+      Wkhtmltopdf(Fs.readFileSync(fixturePath('validFile.html'), 'utf8'), { pageSize: 'A5', g: true }).pipe(output);
+      output.on('finish', function() {
+        checkResults('optionNames.pdf', 'validFile.pdf');
+        done();
+      });
+    });
+  });
+
 });
